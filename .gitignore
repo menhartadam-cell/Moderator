@@ -484,6 +484,7 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
+git commit -m "Etapa 0: proiect consola Moderator, pachet Microsoft.Data.Sqlite"
 
 
 
