@@ -1,15 +1,72 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace Moderator;
 
 public class Moderator
 {
-    // Pentru inceput, cuvintele interzise sunt scrise direct in cod.
     private readonly List<string> keywords = new List<string>
     {
         "prost", "urat", "idiot"
     };
+
+    // Abonatii vor fi anuntati dupa fiecare mesaj moderat.
+    public event Action<ModerationResult>? MessageModerated;
+
+    // Intoarcem o copie ordonata, fara a expune lista interna.
+    public IReadOnlyList<string> GetKeywords()
+    {
+        return keywords
+            .OrderBy(word => word, StringComparer.CurrentCultureIgnoreCase)
+            .ToList()
+            .AsReadOnly();
+    }
+
+    public bool AddKeyword(string keyword)
+    {
+        if (string.IsNullOrWhiteSpace(keyword))
+        {
+            return false;
+        }
+
+        keyword = keyword.Trim();
+
+        if (keyword.Length > 64)
+        {
+            return false;
+        }
+
+        // "Test" si "test" sunt considerate acelasi cuvant.
+        bool exists = keywords.Any(word =>
+            word.Equals(keyword, StringComparison.OrdinalIgnoreCase));
+
+        if (exists)
+        {
+            return false;
+        }
+
+        // Moderate foloseste aceasta lista, deci schimbarea e imediata.
+        keywords.Add(keyword);
+        return true;
+    }
+
+    public bool DeleteKeyword(string keyword)
+    {
+        if (string.IsNullOrWhiteSpace(keyword))
+        {
+            return false;
+        }
+
+        keyword = keyword.Trim();
+
+        // RemoveAll intoarce numarul elementelor eliminate.
+        int removed = keywords.RemoveAll(word =>
+            word.Equals(keyword, StringComparison.OrdinalIgnoreCase));
+
+        return removed > 0;
+    }
 
     public ModerationResult Moderate(string text)
     {
@@ -19,21 +76,16 @@ public class Moderator
 
         foreach (string keyword in keywords)
         {
-            // Cautam cuvantul intreg.
-            // De exemplu, "prost" nu trebuie gasit in "prostie".
             string pattern = $@"\b{Regex.Escape(keyword)}\b";
 
-            // Cautam in textul original, ignorand literele mari/mici.
             MatchCollection matches = Regex.Matches(
                 text, pattern, RegexOptions.IgnoreCase);
 
-            // Daca un cuvant apare de trei ori, il adaugam de trei ori.
             for (int i = 0; i < matches.Count; i++)
             {
                 found.Add(keyword);
             }
 
-            // Inlocuim fiecare aparitie cu acelasi numar de stele.
             censoredText = Regex.Replace(
                 censoredText,
                 pattern,
@@ -41,7 +93,6 @@ public class Moderator
                 RegexOptions.IgnoreCase);
         }
 
-        // Stabilim verdictul dupa numarul total de aparitii.
         Verdict verdict;
 
         if (found.Count == 0)
@@ -57,8 +108,12 @@ public class Moderator
             verdict = Verdict.Blocat;
         }
 
-        // Returnam rezultatul; afisarea o vom face in Program.cs.
-        return new ModerationResult(
+        ModerationResult result = new ModerationResult(
             text, verdict, found.AsReadOnly(), censoredText);
+
+        // Anuntam abonatii, daca exista. Moderator nu ii cunoaste.
+        MessageModerated?.Invoke(result);
+
+        return result;
     }
 }
