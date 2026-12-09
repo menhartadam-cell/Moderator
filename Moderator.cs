@@ -12,10 +12,8 @@ public class Moderator
         "prost", "urat", "idiot"
     };
 
-    // Abonatii vor fi anuntati dupa fiecare mesaj moderat.
     public event Action<ModerationResult>? MessageModerated;
 
-    // Intoarcem o copie ordonata, fara a expune lista interna.
     public IReadOnlyList<string> GetKeywords()
     {
         return keywords
@@ -26,44 +24,27 @@ public class Moderator
 
     public bool AddKeyword(string keyword)
     {
-        if (string.IsNullOrWhiteSpace(keyword))
+        // Validam si normalizam cuvantul prin clasa comuna.
+        if (!InputValidator.TryValidateNewKeyword(
+            keyword, keywords, out string normalizedKeyword, out _))
         {
             return false;
         }
 
-        keyword = keyword.Trim();
-
-        if (keyword.Length > 64)
-        {
-            return false;
-        }
-
-        // "Test" si "test" sunt considerate acelasi cuvant.
-        bool exists = keywords.Any(word =>
-            word.Equals(keyword, StringComparison.OrdinalIgnoreCase));
-
-        if (exists)
-        {
-            return false;
-        }
-
-        // Moderate foloseste aceasta lista, deci schimbarea e imediata.
-        keywords.Add(keyword);
+        keywords.Add(normalizedKeyword);
         return true;
     }
 
     public bool DeleteKeyword(string keyword)
     {
-        if (string.IsNullOrWhiteSpace(keyword))
+        if (!InputValidator.TryValidateKeyword(
+            keyword, out string normalizedKeyword, out _))
         {
             return false;
         }
 
-        keyword = keyword.Trim();
-
-        // RemoveAll intoarce numarul elementelor eliminate.
         int removed = keywords.RemoveAll(word =>
-            word.Equals(keyword, StringComparison.OrdinalIgnoreCase));
+            word.Equals(normalizedKeyword, StringComparison.OrdinalIgnoreCase));
 
         return removed > 0;
     }
@@ -111,7 +92,7 @@ public class Moderator
         ModerationResult result = new ModerationResult(
             text, verdict, found.AsReadOnly(), censoredText);
 
-        // Anuntam abonatii, daca exista. Moderator nu ii cunoaste.
+        // Anuntam cei doi abonati: statisticile si afisarea.
         MessageModerated?.Invoke(result);
 
         return result;

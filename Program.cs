@@ -43,8 +43,7 @@ internal class Program
                     break;
 
                 case 3:
-                    Console.WriteLine(
-                        "Moderarea in lot se implementeaza la Etapa 4.");
+                    ValidateBatchFile();
                     break;
 
                 case 4:
@@ -54,7 +53,6 @@ internal class Program
         }
     }
 
-    // Citeste o optiune valida. null inseamna sfarsitul intrarii.
     static int? ReadOption(int maximum)
     {
         while (true)
@@ -67,15 +65,13 @@ internal class Program
                 return null;
             }
 
-            if (int.TryParse(input, out int option)
-                && option >= 0
-                && option <= maximum)
+            if (InputValidator.TryValidateMenuOption(
+                input, maximum, out int option, out string error))
             {
                 return option;
             }
 
-            Console.WriteLine(
-                $"Introdu un numar intre 0 si {maximum}.");
+            Console.WriteLine(error);
         }
     }
 
@@ -91,20 +87,14 @@ internal class Program
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(text))
+            if (!InputValidator.TryValidateMessage(
+                text, out string error))
             {
-                Console.WriteLine("Mesajul nu poate fi gol.");
+                Console.WriteLine(error);
                 continue;
             }
 
-            if (text.Length > 500)
-            {
-                Console.WriteLine(
-                    "Mesajul poate avea cel mult 500 de caractere.");
-                continue;
-            }
-
-            // Evenimentul declanseaza afisarea si numararea.
+            // Evenimentul actualizeaza statisticile si afiseaza rezultatul.
             moderator.Moderate(text);
             return;
         }
@@ -163,7 +153,6 @@ internal class Program
         }
     }
 
-    // Citeste un cuvant, elimina spatiile de la capete si il valideaza.
     static string? ReadKeyword(string prompt)
     {
         while (true)
@@ -176,22 +165,13 @@ internal class Program
                 return null;
             }
 
-            string keyword = input.Trim();
-
-            if (keyword.Length == 0)
+            if (InputValidator.TryValidateKeyword(
+                input, out string keyword, out string error))
             {
-                Console.WriteLine("Cuvantul nu poate fi gol.");
-                continue;
+                return keyword;
             }
 
-            if (keyword.Length > 64)
-            {
-                Console.WriteLine(
-                    "Cuvantul poate avea cel mult 64 de caractere.");
-                continue;
-            }
-
-            return keyword;
+            Console.WriteLine(error);
         }
     }
 
@@ -199,11 +179,22 @@ internal class Program
     {
         while (true)
         {
-            string? keyword = ReadKeyword("Cuvant nou: ");
+            Console.Write("Cuvant nou: ");
+            string? input = Console.ReadLine();
 
-            if (keyword is null)
+            if (input is null)
             {
                 return;
+            }
+
+            if (!InputValidator.TryValidateNewKeyword(
+                input,
+                moderator.GetKeywords(),
+                out string keyword,
+                out string error))
+            {
+                Console.WriteLine(error);
+                continue;
             }
 
             if (moderator.AddKeyword(keyword))
@@ -214,7 +205,7 @@ internal class Program
             }
 
             Console.WriteLine(
-                "Cuvantul exista deja. Introdu alt cuvant.");
+                "Cuvantul nu a putut fi adaugat. Incearca din nou.");
         }
     }
 
@@ -281,7 +272,34 @@ internal class Program
         }
     }
 
-    // Afiseaza rezultatul colorat, ca abonat la eveniment.
+    // In Etapa 3 verificam calea.
+    // Citirea mesajelor se adauga in Etapa 4.
+    static void ValidateBatchFile()
+    {
+        while (true)
+        {
+            Console.Write("Calea fisierului (0 = inapoi): ");
+            string? input = Console.ReadLine();
+
+            if (input is null || input.Trim() == "0")
+            {
+                return;
+            }
+
+            if (!InputValidator.TryValidateFilePath(
+                input, out string path, out string error))
+            {
+                Console.WriteLine(error);
+                continue;
+            }
+
+            Console.WriteLine($"Fisier valid: {path}");
+            Console.WriteLine(
+                "Citirea si moderarea in lot urmeaza la Etapa 4.");
+            return;
+        }
+    }
+
     static void ShowResult(ModerationResult result)
     {
         bool useColor = !Console.IsOutputRedirected;
@@ -328,7 +346,6 @@ internal class Program
         }
         finally
         {
-            // Revenim la culoarea initiala.
             if (useColor)
             {
                 Console.ForegroundColor = previousColor;
