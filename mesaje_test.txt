@@ -1,0 +1,61 @@
+Mesajul 1: Salutare, am o intrebare legata de tema la informatica.
+Mesajul 2: Buna ziua, va multumesc pentru ajutor!
+Mesajul 3: Imi place foarte mult cum a iesit prezentarea de azi.
+Mesajul 4: Putem stabili o intalnire online maine dupa-amiaza?
+Mesajul 5: Felicitari echipei pentru rezultatele obtinute la concurs!
+Mesajul 6: Am trimis documentele pe email, va rog sa confirmati primirea.
+Mesajul 7: Ce parere aveti despre noua actualizare a aplicatiei?
+Mesajul 8: Va doresc o zi frumoasa si mult spor in toate proiectele!
+Mesajul 9: Unde pot gasi resursele suplimentare pentru laboratorul 4?
+Mesajul 10: Multumesc pentru rabdare si pentru explicatiile clare.
+Mesajul 11: Ne vedem la curs la ora 10:00 in amfiteatrul mare.
+Mesajul 12: Am reusit sa rezolv eroarea de compilare, totul merge bine acum.
+Mesajul 13: Va rog sa imi spuneti daca mai este nevoie de alte modificari.
+Mesajul 14: Super ideea, chiar cred ca ne va ajuta sa terminam mai repede.
+Mesajul 15: O seara linistita tuturor si ne auzim saptamana viitoare!
+Mesajul 16: Apreciez enorm feedback-ul primit pentru proiectul meu.
+Mesajul 17: Cand se afiseaza notele pentru examenul partial?
+Mesajul 18: Totul functioneaza conform cerintelor din documentatie.
+Mesajul 19: Salut, ai apucat sa verifici ultima varianta de cod?
+Mesajul 20: Va multumesc anticipat pentru timpul acordat!
+Mesajul 21: Nu inteleg de ce te comporti asa, esti chiar prost uneori.
+Mesajul 22: Mi se pare un plan complet prost gandit de la inceput.
+Mesajul 23: Ce comentariu urat ai putut sa lasi la postarea lui.
+Mesajul 24: Chiar nu avea sens sa fii atat de prost in situatia asta.
+Mesajul 25: S-a purtat foarte urat cu colegii de echipa ieri.
+Mesajul 26: Este un argument destul de prost, nu are nicio logica.
+Mesajul 27: Nu mai vorbi asa urat pe grupul clasei, te rog.
+Mesajul 28: A fost un gest urat din partea lui sa plece fara sa anunte.
+Mesajul 29: Nimeni nu vrea sa asculte un raspuns atat de prost.
+Mesajul 30: Te-ai exprimat cam urat cand ai raspuns la intrebare.
+Mesajul 31: E un joc destul de prost optimizat pentru calculatorul meu.
+Mesajul 32: Ce idee de prost gust, sigur nu o sa mearga varianta asta.
+Mesajul 33: A reactionat urat cand i s-a atras atentia asupra greselii.
+Mesajul 34: Chiar e un film prost, am pierdut doua ore degeaba.
+Mesajul 35: Nu e frumos sa vorbesti urat despre munca altora.
+Mesajul 36: A luat un start foarte prost in ultimul meci.
+Mesajul 37: De ce trebuie sa fii mereu atat de prost dispus dimineata?
+Mesajul 38: Arata destul de urat interfata daca nu ii pui culori.
+Mesajul 39: A fost cel mai prost exemplu pe care il puteai alege.
+Mesajul 40: Termina cu atitudinea asta, vorbesti foarte urat.
+Mesajul 41: Esti un mare idiot si vorbesti numai prost si fara sens!
+Mesajul 42: Nu am vazut om mai prost si mai idiot ca tine vreodata.
+Mesajul 43: Ce raspuns de idiot, esti complet prost si nu intelegi nimic.
+Mesajul 44: Te comporti ca un prost si ca un idiot pe grupul asta!
+Mesajul 45: Numai un idiot ar putea sa faca un lucru atat de prost.
+Mesajul 46: Taci din gura, idiot, ca esti prea prost sa iti dai seama!
+Mesajul 47: Este absolut prost si idiot sa crezi ca va functiona asa.
+Mesajul 48: Ce coleg idiot avem, face numai lucruri de om prost.
+Mesajul 49: Esti atat de prost incat nici un idiot nu te-ar contrazice.
+Mesajul 50: Vorbesti ca un idiot, ai un caracter foarte urat si prost.
+Mesajul 51: Nu mai fi idiot, e cel mai prost lucru pe care il poti face!
+Mesajul 52: Esti un idiot notoriu si te comporti urat si prost cu toti.
+Mesajul 53: Ce plan de idiot, gandit de un om complet prost!
+Mesajul 54: M-am saturat de tine, esti un prost si un idiot fara egal.
+Mesajul 55: Numai un prost si un idiot ar putea sa spuna asa ceva!
+Mesajul 56: Esti prea prost ca sa intelegi, comportament de idiot!
+Mesajul 57: Ce idee de idiot, e un proiect extrem de prost si urat.
+Mesajul 58: Nu fi idiot, ai facut un lucru urat si complet prost.
+Mesajul 59: Esti un idiot, un prost si ai un caracter foarte urat!
+Mesajul 60: Termina odata, idiot, ca vorbesti numai prost si urat!
+

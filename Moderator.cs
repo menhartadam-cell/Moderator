@@ -7,10 +7,15 @@ namespace Moderator;
 
 public class Moderator
 {
-    private readonly List<string> keywords = new List<string>
+    private readonly List<string> keywords = new List<string>();
+
+    public Moderator(IEnumerable<string>? initialKeywords = null)
     {
-        "prost", "urat", "idiot"
-    };
+        foreach (string keyword in initialKeywords ?? new[] { "prost", "urat", "idiot" })
+        {
+            AddKeyword(keyword);
+        }
+    }
 
     public event Action<ModerationResult>? MessageModerated;
 
@@ -53,7 +58,7 @@ public class Moderator
     {
         // Pastram fiecare aparitie, inclusiv repetarile.
         List<string> found = new List<string>();
-        string censoredText = text;
+        char[] censoredCharacters = text.ToCharArray();
 
         foreach (string keyword in keywords)
         {
@@ -67,11 +72,14 @@ public class Moderator
                 found.Add(keyword);
             }
 
-            censoredText = Regex.Replace(
-                censoredText,
-                pattern,
-                match => new string('*', match.Length),
-                RegexOptions.IgnoreCase);
+            // Cautam mereu in original; cenzuram reuniunea tuturor potrivirilor.
+            foreach (Match match in matches)
+            {
+                for (int i = match.Index; i < match.Index + match.Length; i++)
+                {
+                    censoredCharacters[i] = '*';
+                }
+            }
         }
 
         Verdict verdict;
@@ -90,9 +98,9 @@ public class Moderator
         }
 
         ModerationResult result = new ModerationResult(
-            text, verdict, found.AsReadOnly(), censoredText);
+            text, verdict, found.AsReadOnly(), new string(censoredCharacters));
 
-        // Anuntam cei doi abonati: statisticile si afisarea.
+        // Notificam ascultatorii fara a cunoaste identitatea lor.
         MessageModerated?.Invoke(result);
 
         return result;

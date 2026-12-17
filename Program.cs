@@ -1,14 +1,46 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
 
 namespace Moderator;
 
 internal class Program
 {
-    static void Main(string[] args)
+    static async Task Main(string[] args)
     {
-        Moderator moderator = new Moderator();
+        KeywordRepository keywords = KeywordRepository.Instance;
+        ModerationLogRepository log = new ModerationLogRepository();
+        try
+        {
+            string databasePath = Path.Combine(AppContext.BaseDirectory, "moderator.db");
+            bool firstRun = !File.Exists(databasePath);
+            keywords.Configure(databasePath);
+            await keywords.InitializeAsync();
+            await log.InitializeAsync();
+            if (firstRun)
+            {
+                foreach (string keyword in new[] { "prost", "urat", "idiot" })
+                    await keywords.AddAsync(keyword);
+            }
+        }
+        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine($"Nu pot initializa baza de date: {ex.Message}");
+            return;
+        }
+
+        List<string> savedKeywords;
+        try { savedKeywords = await keywords.GetAllAsync(); }
+        catch (SqliteException ex)
+        {
+            Console.WriteLine($"Nu pot incarca lista: {ex.Message}");
+            return;
+        }
+        Moderator moderator = new Moderator(savedKeywords);
         ModerationStats stats = new ModerationStats();
 
         // Doi abonati independenti: statisticile si afisarea.
@@ -22,9 +54,11 @@ internal class Program
             Console.WriteLine("2. Cuvinte-cheie");
             Console.WriteLine("3. Moderare in lot");
             Console.WriteLine("4. Statistici");
+            Console.WriteLine("5. Jurnal recent");
+            Console.WriteLine("6. Export jurnal CSV (bonus)");
             Console.WriteLine("0. Iesire");
 
-            int? option = ReadOption(4);
+            int? option = ReadOption(6);
 
             if (option is null || option == 0)
             {
@@ -32,23 +66,36 @@ internal class Program
                 return;
             }
 
-            switch (option.Value)
+            try
             {
-                case 1:
-                    ModerateMessage(moderator);
-                    break;
+                switch (option.Value)
+                {
+                    case 1:
+                        await ModerateMessageAsync(moderator, log);
+                        break;
 
-                case 2:
-                    ManageKeywords(moderator);
-                    break;
+                    case 2:
+                        await ManageKeywordsAsync(moderator, keywords);
+                        break;
 
-                case 3:
-                    ValidateBatchFile();
-                    break;
+                    case 3:
+                        await ModerateBatchAsync(moderator, log);
+                        break;
 
-                case 4:
-                    ShowStats(stats);
-                    break;
+                    case 4:
+                        ShowStats(stats);
+                        break;
+                    case 5:
+                        await ShowRecentAsync(log);
+                        break;
+                    case 6:
+                        await ExportCsvAsync(log);
+                        break;
+                }
+            }
+            catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+            {
+                Console.WriteLine($"Operatia nu a putut fi terminata: {ex.Message}");
             }
         }
     }
@@ -75,7 +122,7 @@ internal class Program
         }
     }
 
-    static void ModerateMessage(Moderator moderator)
+    static async Task ModerateMessageAsync(Moderator moderator, ModerationLogRepository log)
     {
         while (true)
         {
@@ -95,12 +142,13 @@ internal class Program
             }
 
             // Evenimentul actualizeaza statisticile si afiseaza rezultatul.
-            moderator.Moderate(text);
+            ModerationResult result = moderator.Moderate(text);
+            await log.LogAsync(result);
             return;
         }
     }
 
-    static void ManageKeywords(Moderator moderator)
+    static async Task ManageKeywordsAsync(Moderator moderator, KeywordRepository repository)
     {
         while (true)
         {
@@ -124,11 +172,11 @@ internal class Program
                     break;
 
                 case 2:
-                    AddKeyword(moderator);
+                    await AddKeywordAsync(moderator, repository);
                     break;
 
                 case 3:
-                    DeleteKeyword(moderator);
+                    await DeleteKeywordAsync(moderator, repository);
                     break;
             }
         }
@@ -175,7 +223,7 @@ internal class Program
         }
     }
 
-    static void AddKeyword(Moderator moderator)
+    static async Task AddKeywordAsync(Moderator moderator, KeywordRepository repository)
     {
         while (true)
         {
@@ -197,8 +245,9 @@ internal class Program
                 continue;
             }
 
-            if (moderator.AddKeyword(keyword))
+            if (await repository.AddAsync(keyword))
             {
+                moderator.AddKeyword(keyword);
                 Console.WriteLine(
                     $"Cuvantul \"{keyword}\" a fost adaugat.");
                 return;
@@ -209,41 +258,34 @@ internal class Program
         }
     }
 
-    static void DeleteKeyword(Moderator moderator)
+    static async Task DeleteKeywordAsync(Moderator moderator, KeywordRepository repository)
     {
         if (moderator.GetKeywords().Count == 0)
         {
-            Console.WriteLine(
-                "Lista este goala. Nu exista cuvinte de sters.");
+            Console.WriteLine("Lista este goala.");
             return;
         }
-
         ShowKeywords(moderator);
-
-        string? keyword = ReadKeyword("Cuvant de sters: ");
-
-        if (keyword is null)
+        while (true)
         {
+            string? keyword = ReadKeyword("Cuvant de sters: ");
+            if (keyword is null) return;
+            if (!moderator.GetKeywords().Contains(keyword, StringComparer.OrdinalIgnoreCase))
+            {
+                Console.WriteLine("Cuvantul nu exista in lista. Incearca din nou.");
+                continue;
+            }
+            if (!ConfirmDeletion(keyword))
+            {
+                Console.WriteLine("Stergerea a fost anulata.");
+                return;
+            }
+            if (await repository.DeleteAsync(keyword))
+            {
+                moderator.DeleteKeyword(keyword);
+                Console.WriteLine($"Cuvantul \"{keyword}\" a fost sters.");
+            }
             return;
-        }
-
-        if (!moderator.GetKeywords().Contains(
-            keyword, StringComparer.OrdinalIgnoreCase))
-        {
-            Console.WriteLine("Cuvantul nu exista in lista.");
-            return;
-        }
-
-        if (!ConfirmDeletion(keyword))
-        {
-            Console.WriteLine("Stergerea a fost anulata.");
-            return;
-        }
-
-        if (moderator.DeleteKeyword(keyword))
-        {
-            Console.WriteLine(
-                $"Cuvantul \"{keyword}\" a fost sters.");
         }
     }
 
@@ -272,33 +314,96 @@ internal class Program
         }
     }
 
-    // In Etapa 3 verificam calea.
-    // Citirea mesajelor se adauga in Etapa 4.
-    static void ValidateBatchFile()
+    static async Task ModerateBatchAsync(Moderator moderator, ModerationLogRepository log)
     {
         while (true)
         {
             Console.Write("Calea fisierului (0 = inapoi): ");
             string? input = Console.ReadLine();
-
-            if (input is null || input.Trim() == "0")
-            {
-                return;
-            }
-
-            if (!InputValidator.TryValidateFilePath(
-                input, out string path, out string error))
+            if (input is null || input.Trim() == "0") return;
+            if (!InputValidator.TryValidateFilePath(input, out string path, out string error))
             {
                 Console.WriteLine(error);
                 continue;
             }
-
-            Console.WriteLine($"Fisier valid: {path}");
-            Console.WriteLine(
-                "Citirea si moderarea in lot urmeaza la Etapa 4.");
+            var batchStats = new ModerationStats();
+            int invalid = 0;
+            int lineNumber = 0;
+            var timer = Stopwatch.StartNew();
+            bool complete = false;
+            try
+            {
+                await foreach (string line in File.ReadLinesAsync(path))
+                {
+                    lineNumber++;
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    if (!InputValidator.TryValidateMessage(line, out error))
+                    {
+                        invalid++;
+                        Console.WriteLine($"Linia {lineNumber} ignorata: {error}");
+                        continue;
+                    }
+                    ModerationResult result = moderator.Moderate(line);
+                    batchStats.Register(result);
+                    await log.LogAsync(result);
+                }
+                complete = true;
+            }
+            finally
+            {
+                timer.Stop();
+                Console.WriteLine(complete ? "\n=== RAPORT LOT ===" : "\n=== RAPORT PARTIAL - LOT INTRERUPT ===");
+                Console.WriteLine($"Total moderat: {batchStats.Total}");
+                Console.WriteLine($"Permise: {batchStats.Permitted}; Cenzurate: {batchStats.Censored}; Blocate: {batchStats.Blocked}");
+                Console.WriteLine($"Linii invalide: {invalid}; Durata: {timer.Elapsed.TotalMilliseconds:F2} ms");
+            }
             return;
         }
     }
+
+    static async Task ShowRecentAsync(ModerationLogRepository log)
+    {
+        var entries = await log.GetRecentAsync(20);
+        if (entries.Count == 0) Console.WriteLine("Jurnalul este gol.");
+        foreach (var entry in entries)
+            Console.WriteLine($"{entry.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm:ss} | {entry.Verdict} | {entry.Text}");
+    }
+
+    static async Task ExportCsvAsync(ModerationLogRepository log)
+    {
+        Console.Write("Fisier CSV (Enter = jurnal.csv, 0 = inapoi): ");
+        string? input = Console.ReadLine();
+        if (input is null || input.Trim() == "0") return;
+        string path = string.IsNullOrWhiteSpace(input) ? "jurnal.csv" : input.Trim();
+        try
+        {
+            path = Path.GetFullPath(path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            Console.WriteLine($"Cale invalida: {ex.Message}");
+            return;
+        }
+        if (File.Exists(path))
+        {
+            Console.Write("Fisierul exista. Suprascrii? (da/nu): ");
+            if (!string.Equals(Console.ReadLine()?.Trim(), "da", StringComparison.OrdinalIgnoreCase)) return;
+        }
+        var entries = await log.GetRecentAsync(int.MaxValue);
+        using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(true));
+        await writer.WriteLineAsync("CreatedAt,Text,Verdict");
+        foreach (var entry in entries)
+        {
+            string date = Csv(entry.CreatedAt.ToString("O"));
+            string text = Csv(entry.Text);
+            string verdict = Csv(entry.Verdict.ToString());
+            await writer.WriteLineAsync($"{date},{text},{verdict}");
+        }
+        await writer.FlushAsync();
+        Console.WriteLine($"Exportate {entries.Count} mesaje in {path}");
+    }
+
+    static string Csv(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
 
     static void ShowResult(ModerationResult result)
     {
