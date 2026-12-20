@@ -12,7 +12,7 @@ Etapa 4:cuvintele si jurnalul salvate in SQLite, moderare in lot din fisier
 Bonusul :Export jurnalul in CSV
 # Test
 Optiunea 3 din meniu,cu fisier 'mesaje_test.txt'(60 de mesaje).
-Cu lista initiala de cuvinte:20 permise,20 cenzurate,20 blocate.
+Cu lista initiala de cuvinte: 20 permise, 34 cenzurate, 6 blocate.
 ## Cum am lucrat
 Prima data am citit cerintele proiectului, m-am uitat peste cursuri si am
 incercat sa inteleg despre ce este vorba si ce am discutat la curs si la
